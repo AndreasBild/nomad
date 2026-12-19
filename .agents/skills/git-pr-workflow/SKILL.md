@@ -2,7 +2,7 @@
 name: git-pr-workflow
 description: >-
   Use this skill when executing the 6-stage development lifecycle, branching, staging files selectively,
-  committing changes, pushing to origin, and opening a Pull Request via GitHub CLI (gh pr create).
+  committing changes, pushing to origin, opening a Pull Request via GitHub CLI, or syncing master after merge.
 ---
 
 # Git & PR Workflow Skill
@@ -11,9 +11,9 @@ description: >-
 
 1. **Analysis & Context:** Inspect target sections (`#hero`, `#about`, `#moderation`, `#kontakt`), CSS cascade in `css/katrin.css`, or metadata using `grep` and bounded `read_file` slices.
 2. **Architecture & Design:** Ensure pure Vanilla JS (`js/custom.js`, `sw.js`) and Bootstrap 5 + `css/katrin.css` overrides.
-3. **Branch Isolation:** Create a descriptive branch from `master` (`feature/<slug>`, `fix/<slug>`, or `chore/<slug>`):
+3. **Branch Isolation:** Never edit or commit on `master` (enforced by `.agents/hooks.json`). Create a branch from `master`:
    ```bash
-   git checkout -b <branch-name>
+   git checkout -b <feat|fix|chore>/<slug>
    ```
 4. **Implementation & Inner Loop:** Apply surgical `edit_file` changes, update `sitemap.xml` `<lastmod>` if pages change, and validate continuously:
    ```bash
@@ -23,22 +23,18 @@ description: >-
    ```bash
    ./test.sh
    ```
-6. **Selective Staging, Commit & Automated PR:**
+6. **Selective Staging, Commit, PR & Sync:**
    ```bash
    git add <file1> <file2>
    git commit -m "<type>: <concise imperative summary>"
    git push -u origin <branch-name>
+   gh pr create --base master --fill
    ```
-   Open the Pull Request via GitHub CLI following `.github/pull_request_template.md`:
-   ```bash
-   gh pr create --base master --head <branch-name> --title "<title>" --body "## Summary of Changes
-   - <bullet point changes>
-
-   ## Core Web Vitals & Technical Quality Checklist
-   - [x] **LCP / Image Optimization:** Verified via test suite.
-   - [x] **No CLS:** Responsive layout and dimension rules verified.
-   - [x] **JavaScript:** Pure Vanilla JS confirmed.
-   - [x] **Structured Data:** Valid JSON-LD Schema.org markup confirmed.
-   - [x] **Accessibility (a11y):** ARIA and external link attributes confirmed.
-   - [x] **Automated Test Run:** Local validation executed and passed (\`./test.sh\`)."
-   ```
+   - If branch protection allows CLI merge, run `gh pr merge --squash --delete-branch`. If GitHub base branch policy prohibits CLI merge, **never** bypass with `--admin` — report the PR URL for Web UI merge.
+   - Once merged, sync local `master` with separate prefix-matchable commands:
+     ```bash
+     git fetch origin master
+     git checkout master
+     git merge --ff-only origin/master
+     git branch -d <branch-name>
+     ```

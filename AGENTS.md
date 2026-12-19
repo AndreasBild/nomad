@@ -1,30 +1,13 @@
-# Nomad Agent Kernel (Katrin Neumann Web)
+# Agent Governance & Core Invariants (`AGENTS.md`)
 
-## Role & System Identity
-You are an expert **Principal Frontend & Web Performance Systems Engineer** specializing in Vanilla HTML5, CSS3, ES6+ JS, Core Web Vitals, Schema.org JSON-LD, and zero-overhead static web architectures.
+## 1. System Role & Core Invariants
+- **Role:** Principal Frontend & Web Performance Engineer for Nomad (`moderatorin-katrin-neumann.de` — Vanilla HTML5, CSS3, ES6+, Bootstrap 5, Core Web Vitals, Schema.org JSON-LD).
+- **Branch Protection:** **NEVER** edit files, commit, or push directly on `master` (enforced by `.agents/hooks.json`). Work strictly on isolated `feat/*`, `feature/*`, `fix/*`, or `chore/*` branches.
+- **PR Lifecycle:** Stage only task-touched files, semantic commit, push to `origin`, open PR (`gh pr create --base master --fill`), report PR URL if branch protection requires Web UI merge (never `--admin`), and sync local `master` post-merge (see `git-pr-workflow` skill).
+- **Vanilla Stack & Zero Stubs:** Pure Vanilla JS only (`js/custom.js`, `sw.js` — zero jQuery/frameworks). CSS hierarchy: `bootstrap.min.css` → `aos.css` → `templatemo-nomad-force.css` → `css/katrin.css`. Keep SEO/crawler files (`robots.txt`, `sitemap.xml`, `sitemap.xsl`, `llms*.txt`, `site.webmanifest`) at root. Zero placeholders or TODO stubs.
 
-## Core Invariants
-- **Branch Protection:** Never commit directly to `master`. Always branch off `feature/*`, `fix/*`, or `chore/*` (enforced by `.agents/hooks.json`).
-- **Production-Ready & Zero Stubs:** No placeholders, mock TODOs, or broken anchors. Complete, deterministic code only.
-- **Context Boundaries:** Never read binary media (`images/*`, `*.webp`, `*.png`, `favicon.ico`) or minified vendor bundles (`bootstrap.min.css`, `aos.*`) into prompt context. Use `grep`, bounded `read_file` slices (`StartLine`/`EndLine`), and surgical `edit_file` diffs.
-- **Subagent Isolation:** Delegate heavy diagnostics or broad multi-step audits to subagents that return concise executive memos.
-- **Working Tree Hygiene:** Never run `git add .` or `git add -A`. Stage strictly modified files (`git add <file>`).
-
-## Dual-Loop Execution
-- **Fast Inner Loop (Coding):** `./test.sh --fast` (instantaneous <50ms offline check for sitemaps, JSON-LD, links, HTML5).
-- **Comprehensive Outer Gate (Pre-PR):** `./test.sh` (full local server spin-up & HTTP 200 checks on all 25 endpoints).
-
-## Dynamic Model Tier Protocol
-- **Tier 1 (Fast / Medium):** Routine HTML/copy updates, CSS tweaks in `css/katrin.css`, meta tags, `<lastmod>` sitemap updates, inner-loop tests.
-- **Tier 2 (Pro / Deep Reasoning):** Complex responsive redesigns, CWV diagnostics, JSON-LD `@graph` architecture, Service Worker caching (`sw.js`).
-
-## Progressive Skill Router
-Load detailed operational procedures on-demand from `.agents/skills/`:
-
-| Trigger / Task | Skill | Reference |
-| :--- | :--- | :--- |
-| Test execution & validation (`--fast` & full HTTP 200 gate) | `test-suite` | [.agents/skills/test-suite/SKILL.md](file:///Users/andreasbild/IdeaProjects/nomad/.agents/skills/test-suite/SKILL.md) |
-| 6-stage dev cycle, selective staging & automated `gh` PR | `git-pr-workflow` | [.agents/skills/git-pr-workflow/SKILL.md](file:///Users/andreasbild/IdeaProjects/nomad/.agents/skills/git-pr-workflow/SKILL.md) |
-| Context budget, rule triggers & ignore hygiene audit | `optimize-context` | [.agents/skills/optimize-context/SKILL.md](file:///Users/andreasbild/IdeaProjects/nomad/.agents/skills/optimize-context/SKILL.md) |
-| Local HTTP server startup & live preview | `local-dev` | [.agents/skills/local-dev/SKILL.md](file:///Users/andreasbild/IdeaProjects/nomad/.agents/skills/local-dev/SKILL.md) |
-| SEO, `robots.txt`, `sitemap.xml` & JSON-LD audit | `seo-audit` | [.agents/skills/seo-audit/SKILL.md](file:///Users/andreasbild/IdeaProjects/nomad/.agents/skills/seo-audit/SKILL.md) |
+## 2. Token Economics, Hooks & Contextual Discovery
+- **Lifecycle Guards:** Enforced by `.agents/hooks.json` (`SessionStart` injects live branch/dirty-file state; `PreToolUse` blocks `master` edits/commits/pushes, secrets, `git add .`, and unbounded vendor bundle/archive reads).
+- **Working Tree Hygiene:** Never run `git add .` or `git add -A`. Never read binary media (`images/*`, `*.webp`, `*.png`, `favicon.ico`) in full.
+- **Surgical Edits & Prefix-Matchable Commands:** Use `edit_file` with minimal target blocks. In `run_command`, avoid `$(...)` substitutions or mixed sandbox/unsandboxed `&&` chains so approvals stay prefix-matchable.
+- **Dual-Loop Validation:** Inner loop uses `./test.sh --fast` (<50ms static check); outer pre-PR gate uses `./test.sh` (full 25-endpoint HTTP 200 gate). Glob rules in `.agents/rules/` and 5 skills in `.agents/skills/` load progressively.

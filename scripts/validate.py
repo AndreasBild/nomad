@@ -195,16 +195,15 @@ def validate_html_standards():
 def validate_agent_config():
     print_header("5. Validating Agent Kernel, Rules, Skills & Hooks")
 
-    # 1. Root kernel line budget
-    for kernel_file in ["AGENTS.md", "GEMINI.md"]:
-        kpath = os.path.join(WORKSPACE_ROOT, kernel_file)
-        assert os.path.isfile(kpath), f"{kernel_file} is missing!"
-        with open(kpath, "r", encoding="utf-8") as f:
-            lines = f.readlines()
-        assert len(lines) <= 35, f"{kernel_file} exceeds 35-line kernel budget ({len(lines)} lines)!"
-    print("✓ AGENTS.md and GEMINI.md are within the 35-line root kernel budget.")
+    # 1. Root kernel line budget (single source of truth: AGENTS.md)
+    kpath = os.path.join(WORKSPACE_ROOT, "AGENTS.md")
+    assert os.path.isfile(kpath), "AGENTS.md is missing!"
+    with open(kpath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+    assert len(lines) <= 35, f"AGENTS.md exceeds 35-line kernel budget ({len(lines)} lines)!"
+    print(f"✓ AGENTS.md is within the 35-line root kernel budget ({len(lines)} lines).")
 
-    # 2. Rules frontmatter check
+    # 2. Glob-triggered rules frontmatter check
     rule_files = sorted(glob.glob(os.path.join(".agents", "rules", "*.md")))
     assert len(rule_files) > 0, "No .agents/rules/*.md files found!"
     for rpath in rule_files:
@@ -212,37 +211,41 @@ def validate_agent_config():
             rcontent = f.read()
         assert rcontent.startswith("---\n"), f"{rpath} is missing YAML frontmatter!"
         assert re.search(r"^description:\s*\S+", rcontent, re.MULTILINE), f"{rpath} missing frontmatter description!"
-        assert re.search(r"^trigger:\s*(always_on|model_decision)", rcontent, re.MULTILINE), f"{rpath} missing valid trigger!"
+        assert re.search(r"^trigger:\s*(glob|model_decision|always_on)", rcontent, re.MULTILINE), f"{rpath} missing valid trigger!"
+        if re.search(r"^trigger:\s*glob\b", rcontent, re.MULTILINE):
+            assert re.search(r"^globs:\s*\S+", rcontent, re.MULTILINE), f"{rpath} missing globs pattern!"
     print(f"✓ All {len(rule_files)} workspace rules have valid YAML frontmatter and triggers.")
 
-    # 3. Skills frontmatter & router parity check
+    # 3. Skills frontmatter check (auto-discovered natively from .agents/skills/)
     skill_files = sorted(glob.glob(os.path.join(".agents", "skills", "*", "SKILL.md")))
-    with open(os.path.join(WORKSPACE_ROOT, "AGENTS.md"), "r", encoding="utf-8") as f:
-        agents_md = f.read()
+    assert len(skill_files) > 0, "No .agents/skills/*/SKILL.md files found!"
     for spath in skill_files:
         skill_dir = os.path.basename(os.path.dirname(spath))
         with open(spath, "r", encoding="utf-8") as f:
             scontent = f.read()
         assert scontent.startswith("---\n"), f"{spath} is missing YAML frontmatter!"
         assert re.search(rf"^name:\s*{re.escape(skill_dir)}\b", scontent, re.MULTILINE), f"{spath} frontmatter name does not match directory '{skill_dir}'!"
-        assert f".agents/skills/{skill_dir}/SKILL.md" in agents_md, f"Skill '{skill_dir}' is missing from AGENTS.md Progressive Skill Router!"
-    print(f"✓ All {len(skill_files)} skills have valid frontmatter and are registered in AGENTS.md.")
+        assert re.search(r"^description:\s*\S+", scontent, re.MULTILINE), f"{spath} missing frontmatter description!"
+    print(f"✓ All {len(skill_files)} skills have valid YAML frontmatter.")
 
-    # 4. Hooks & ignore parity check
+    # 4. Hooks & canonical .geminiignore check
     hooks_path = os.path.join(WORKSPACE_ROOT, ".agents", "hooks.json")
     assert os.path.isfile(hooks_path), ".agents/hooks.json is missing!"
     with open(hooks_path, "r", encoding="utf-8") as f:
         hooks_data = json.load(f)
-    assert "git-hygiene-guard" in hooks_data, ".agents/hooks.json missing git-hygiene-guard!"
+    assert "session-context" in hooks_data and "SessionStart" in hooks_data["session-context"], ".agents/hooks.json missing session-context SessionStart!"
+    assert "invariant-guard" in hooks_data and "PreToolUse" in hooks_data["invariant-guard"], ".agents/hooks.json missing invariant-guard PreToolUse!"
+    for script in ["session-start.sh", "pre-tool-guard.sh"]:
+        spath = os.path.join(WORKSPACE_ROOT, ".agents", "scripts", script)
+        assert os.path.isfile(spath) and os.access(spath, os.X_OK), f"{spath} missing or not executable!"
 
-    ignore_contents = []
-    for ig in [".antigravityignore", ".geminiignore", ".agentignore"]:
-        ig_path = os.path.join(WORKSPACE_ROOT, ig)
-        assert os.path.isfile(ig_path), f"{ig} is missing!"
-        with open(ig_path, "r", encoding="utf-8") as f:
-            ignore_contents.append(f.read().strip())
-    assert ignore_contents[0] == ignore_contents[1] == ignore_contents[2], "Ignore files (.antigravityignore, .geminiignore, .agentignore) are out of sync!"
-    print("✓ .agents/hooks.json and ignore files (.antigravityignore, .geminiignore, .agentignore) verified.")
+    ig_path = os.path.join(WORKSPACE_ROOT, ".geminiignore")
+    assert os.path.isfile(ig_path), ".geminiignore is missing!"
+    with open(ig_path, "r", encoding="utf-8") as f:
+        ig_content = f.read()
+    for required in ["css/bootstrap.min.css", "js/bootstrap.bundle.min.js", ".env"]:
+        assert required in ig_content, f".geminiignore missing required entry: {required}"
+    print("✓ .agents/hooks.json, hook scripts, and canonical .geminiignore verified.")
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format, *args):

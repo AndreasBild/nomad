@@ -33,3 +33,10 @@ css/bootstrap.min.css
 js/bootstrap.bundle.min.js
 css/aos.css
 js/aos.js
+
+# Secret & Environment Files
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
