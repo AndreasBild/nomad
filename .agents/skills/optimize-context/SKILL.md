@@ -1,36 +1,21 @@
 ---
 name: optimize-context
 description: >-
-  Use this skill when auditing repository agent instructions, checking rule triggers and token budgets,
-  verifying .agents/hooks.json guardrails, or syncing ignore files (.antigravityignore, .geminiignore, .agentignore).
+  Use this skill when auditing context budgets, eliminating rule bloat, verifying glob triggers
+  and .agents/hooks.json guardrails, running /learn improvements, or aligning with Antigravity Orchestrator.
 ---
 
 # Optimize Context Skill
 
-## Audit Checklist & Procedures
+## 1. Context Budget & Hygiene Audit
+1. **Root Kernel Budget:** Keep `AGENTS.md` strictly **<= 35 lines** (~400 tokens) with universal invariants only — zero duplicated skill router tables.
+2. **Glob-Triggered Rules (`.agents/rules/*.md`):** Every rule requires YAML frontmatter (`trigger: glob`, `globs`, `description`) so domain rules (`code-quality-and-a11y.md`, `seo-and-performance.md`) load only when matching files are touched.
+3. **Progressive Skills (`.agents/skills/*/SKILL.md`):** Keep 5 distinct, non-overlapping skills with concise third-person `description` fields.
+4. **Deterministic Hooks (`.agents/hooks.json`):**
+   - `SessionStart` (`./scripts/session-start.sh`): Live git branch and dirty-file summary once per session.
+   - `PreToolUse` (`./scripts/pre-tool-guard.sh`): Blocks `master` edits/commits/pushes, secret read/write/staging, `git add .`, and unbounded vendor bundle/archive reads.
+5. **Ignore Parity:** Keep `.geminiignore` aligned with `.gitignore` (excluding binaries, minified vendor bundles, and secrets).
 
-### 1. Root Kernel Budget Audit
-- Verify root `AGENTS.md` and `GEMINI.md` remain under **35 lines** (~400 tokens):
-  ```bash
-  wc -l AGENTS.md GEMINI.md
-  ```
-- Keep only Role/Identity, Core Invariants, Dual-Loop summary, Model Tier protocol, and Progressive Skill Router in `AGENTS.md`.
-
-### 2. Rule Trigger & Duplication Audit (`.agents/rules/*.md`)
-- Every rule file in `.agents/rules/` **must** include valid YAML frontmatter (`description` and `trigger`).
-- Use `trigger: always_on` **only** for universal stack constraints (`architecture.md`).
-- Use `trigger: model_decision` with specific trigger descriptions for domain rules (`code-quality-and-a11y.md`, `seo-and-performance.md`, `git-workflow.md`) so they load via progressive disclosure only when relevant.
-
-### 3. Skill Deduplication & Frontmatter Audit (`.agents/skills/*/SKILL.md`)
-- Ensure every skill has a distinct responsibility and a third-person `description` (`Use this skill when...`).
-- Verify the Progressive Skill Router table in `AGENTS.md` matches the exact set of directories in `.agents/skills/`.
-
-### 4. Deterministic Hook Guardrails (`.agents/hooks.json`)
-- Prefer zero-token deterministic enforcement in `.agents/hooks.json` (`PreToolUse` on `run_command` via `.agents/hooks/pre_command.py`) over repetitive prompt warnings for:
-  - Blocking blind staging (`git add .`, `git add -A`, `git add --all`).
-  - Blocking direct commits or pushes to `master`.
-
-### 5. Context & Ignore File Parity
-- Verify `.antigravityignore`, `.geminiignore`, and `.agentignore` are identical in excluding binary media and minified vendor bundles:
-  - `images/*.webp`, `images/*.jpg`, `images/*.png`, `*.png`, `*.ico`, `*.zip`, `*.tar.gz`, `*.iso`
-  - `css/bootstrap.min.css`, `js/bootstrap.bundle.min.js`, `css/aos.css`, `js/aos.js`
+## 2. Recursive Self-Improvement (`/learn`) & Execution Patterns
+- Route 1-line absolute invariants to `AGENTS.md`, domain contracts to `.agents/rules/`, procedures to `.agents/skills/`, and hard blocks to `.agents/hooks.json`.
+- Use Antigravity **Orchestrator** (plan/execute split across Gemini 4 Neon/Carbon & Hydrogen) for multi-step features, `invoke_subagent` for heavy audits, and `.agents/skills.json` `inherits` for cross-project skill sharing.

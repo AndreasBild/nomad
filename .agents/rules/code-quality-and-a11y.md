@@ -1,6 +1,7 @@
 ---
-description: Apply when creating, editing, or auditing HTML markup, CSS styles, DOM landmarks, WCAG 2.1 AA accessibility, images, or legal compliance pages (impressum.html, datenschutz.html).
-trigger: model_decision
+trigger: glob
+globs: "*.html,css/katrin.css,js/custom.js"
+description: "HTML5 semantic markup, WCAG 2.1 AA accessibility, explicit image dimensions, and DSGVO/MStV compliance for Nomad."
 ---
 
 # Code Quality, Accessibility & Legal Rules

@@ -80,7 +80,7 @@ CSS is loaded in strict order to avoid specificity conflicts:
 
 ---
 
-## 5. Developer & IDE Integration (IntelliJ IDEA & Antigravity / Jules)
+## 5. Developer & IDE Integration (IntelliJ IDEA & Antigravity)
 
 - **IntelliJ IDEA Run Configuration:** `.idea/runConfigurations/Start_Dev_Server.xml` enables 1-click startup in the IDE.
 - **Antigravity Governance & 6-Stage Lifecycle:** `AGENTS.md`, `.agents/rules/`, and `.agents/skills/` enforce the formal 6-stage development lifecycle (Analysis -> Architecture -> Branch Isolation -> Standards Implementation -> Local Quality Gate -> Autonomous PR Creation).
@@ -101,14 +101,13 @@ To optimize execution speed and prevent token waste during pair programming and 
    - Full pre-commit / pre-PR quality gate.
    - In addition to all static checks, launches local TCP socket server and verifies live HTTP 200 responses across all 25 production endpoints.
 
-### 6.2 Context Boundaries & Ignore Rules
-- `.antigravityignore` and `.geminiignore` explicitly exclude heavy binary media (`images/*.webp`, `*.jpg`, `*.png`), IDE metadata, and logs from agent indexing contexts.
-- Strict token hygiene forbids reading large binary files or minified bundles (`bootstrap.min.css`, `bootstrap.bundle.min.js`) in full into conversation context.
+### 6.2 Context Boundaries, Lifecycle Hooks & Ignore Rules
+- `.geminiignore` excludes heavy binary media (`images/*.webp`, `*.jpg`, `*.png`), minified vendor bundles, IDE metadata, logs, and secrets from agent indexing contexts.
+- `.agents/hooks.json` wires `SessionStart` (`session-start.sh`) and `PreToolUse` (`pre-tool-guard.sh`) to block `master` edits/commits/pushes, secret access, `git add .`, and unbounded reads of minified bundles (`bootstrap.min.css`, `bootstrap.bundle.min.js`, `aos.css`, `aos.js`).
+- Domain rules in `.agents/rules/` use `trigger: glob` frontmatter so they activate only when editing matching HTML/CSS/JS/SEO files.
 
-### 6.3 Dynamic Model Tier Routing Matrix
-Implementation plans declare a `## 🎯 Recommended Execution Model` choosing between:
-- **Tier 1 (Fast / Medium):** Routine HTML/CSS edits, sitemap timestamp updates, anchor fixes, fast inner-loop validation, and PR creation.
-- **Tier 2 (Deep Reasoning / Pro):** Major structural refactoring, Core Web Vitals deep diagnostics, JSON-LD Schema.org graph architectures, and Service Worker offline caching strategy (`sw.js`).
+### 6.3 Execution Strategy
+- Use Antigravity **Orchestrator** (plan/execute split across Gemini 4 Neon/Carbon & Hydrogen) for multi-step features or CWV/schema refactors, and delegate broad audits to `invoke_subagent`.
 
 
 

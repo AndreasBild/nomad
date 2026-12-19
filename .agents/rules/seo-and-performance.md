@@ -1,6 +1,7 @@
 ---
-description: Apply when modifying or auditing Core Web Vitals (LCP, CLS, INP), hero images, SEO meta tags, Open Graph/Twitter cards, sitemap.xml, robots.txt, llms.txt, or Schema.org JSON-LD structured data.
-trigger: model_decision
+trigger: glob
+globs: "*.html,sitemap.xml,robots.txt,llms*.txt,sw.js"
+description: "Core Web Vitals (LCP/CLS/INP), canonical/OG metadata, sitemap.xml, and Schema.org JSON-LD invariants for Nomad."
 ---
 
 # SEO, Performance & Core Web Vitals Rules

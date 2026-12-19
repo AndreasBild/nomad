@@ -19,7 +19,6 @@ Thumbs.db
 
 # Editor & workspace artifacts
 *.iml
-.junie/
 *.swp
 *.swo
 *~
